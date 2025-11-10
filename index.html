@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>CivicAI — Your Public Service Copilot</title>
+  <style>
+    :root{
+      --bg:#fbfbfc; --card:#fff; --muted:#6b7280; --accent:#0b5cff;
+      --radius:14px; font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#f6f8ff 0%, var(--bg) 60%); color:#0f172a}
+    .wrap{max-width:900px;margin:48px auto;padding:28px}
+    header{display:flex;align-items:center;gap:18px}
+    .logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,#0b5cff,#7c3aed);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:22px}
+    h1{margin:0;font-size:22px}
+    p.lead{color:var(--muted);margin:6px 0 22px}
+    .card{background:var(--card);border-radius:var(--radius);padding:20px;box-shadow:0 6px 30px rgba(16,24,40,0.06)}
+    .controls{display:flex;gap:12px;margin-bottom:16px}
+    button, .btn {
+      border:0;padding:10px 14px;border-radius:10px;font-weight:600;cursor:pointer;
+    }
+    .btn-primary{background:linear-gradient(90deg,#0b5cff,#7c3aed);color:#fff}
+    .btn-ghost{background:transparent;border:1px solid #e6eefc;color:#0b254b}
+    .form-row{display:flex;gap:12px;margin-bottom:12px}
+    input[type="text"], textarea {
+      width:100%;padding:12px;border-radius:10px;border:1px solid #e6eefc;font-size:15px;
+      outline:none;background:transparent;
+    }
+    textarea{min-height:120px;resize:vertical}
+    .results{margin-top:18px}
+    .result-card{padding:14px;border-radius:10px;background:linear-gradient(180deg,#ffffff,#fbfdff);border:1px solid #f0f7ff;margin-bottom:12px}
+    .meta{font-size:13px;color:var(--muted);margin-bottom:8px}
+    footer{margin-top:18px;color:var(--muted);font-size:13px}
+    .small{font-size:13px;color:var(--muted)}
+    .cta{display:flex;gap:10px;align-items:center}
+    .samples{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .chip{padding:8px 10px;border-radius:999px;border:1px solid #eef2ff;background:#fff;font-weight:600;cursor:pointer}
+    .powered{display:inline-flex;gap:8px;align-items:center}
+    .cite{color:#0b5cff;font-weight:600}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">CI</div>
+      <div>
+        <h1>CivicAI — Your Public Service Copilot</h1>
+        <p class="lead">Ask how to access public services, report civic issues, or draft a complaint — in plain language.</p>
+      </div>
+    </header>
+
+    <div class="card" id="app">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div class="small">No signup • Privacy-first • For demo, uses canned data or OpenAI if key provided.</div>
+        <div class="powered">Demo mode • <span class="cite">CivicAI</span></div>
+      </div>
+
+      <div style="margin-top:12px" class="controls">
+        <button class="btn btn-primary" id="askBtn">Ask CivicAI</button>
+        <button class="btn btn-ghost" id="reportBtn">Report an issue</button>
+        <button class="btn" id="useOpenAIBtn">Use OpenAI (optional)</button>
+      </div>
+
+      <div id="formArea" style="margin-top:12px">
+        <div class="form-row">
+          <input id="question" type="text" placeholder="e.g., How do I apply for an income support scheme in my city?">
+        </div>
+        <div class="samples small">Popular: 
+          <span class="chip" onclick="fill('How do I register to vote?')">Register to vote</span>
+          <span class="chip" onclick="fill('How to report a pothole near me?')">Report pothole</span>
+          <span class="chip" onclick="fill('How to apply for disability benefits?')">Disability benefits</span>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn btn-primary" onclick="handleAsk()">Get answer</button>
+          <button class="btn btn-ghost" onclick="clearResults()">Clear</button>
+        </div>
+      </div>
+
+      <div class="results" id="results"></div>
+
+      <div style="margin-top:12px" class="card small">
+        <strong>Improve My City</strong>
+        <p class="small">Use this to log a civic issue or suggestion. Submissions are saved to the repo (or for demo, to local log).</p>
+        <div style="margin-top:8px" class="form-row">
+          <input id="issueTitle" type="text" placeholder="Short title (e.g., Streetlight broken)">
+        </div>
+        <div class="form-row">
+          <textarea id="issueDesc" placeholder="Describe location and issue..."></textarea>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary" onclick="submitIssue()">Submit issue</button>
+          <button class="btn" onclick="prefillDemoIssue()">Prefill demo</button>
+        </div>
+      </div>
+
+      <footer>
+        <div class="small">Built for Hack-for-Good • Tags: AI · Public-good · Governance · Civic-space</div>
+      </footer>
+    </div>
+  </div>
+
+<script>
+/* ---------- CONFIG ---------- */
+// Option A: to use real OpenAI, paste your key here (only for local demo).
+// const OPENAI_KEY = 'sk-...'; // <-- uncomment & add key for real API demo
+const OPENAI_KEY = undefined;
+
+/* ---------- CANNED DATA (fallback) ---------- */
+const cannedAnswers = [
+  {
+    q: "How do I register to vote?",
+    a: "Visit your local electoral office or use the national electoral portal. Bring proof of identity and residency. Typical documents: ID card, utility bill. Processing time varies (usually a few days). Tip: ask for verification receipt when you submit."
+  },
+  {
+    q: "How do I report a pothole near me?",
+    a: "Record the location (street + nearest landmark) and a photo. Submit via your municipal 'Report an Issue' form or hotline. If unavailable, email the local ward office with subject 'Road repair request' and attach the photo."
+  },
+  {
+    q: "How to apply for disability benefits?",
+    a: "Check eligibility criteria on your state's welfare portal. Required docs: medical certificate, identity proof, and residence proof. Fill the application online or visit the social welfare office. Keep copies of all receipts."
+  },
+  {
+    q: "How do I apply for a voter ID?",
+    a: "Go to the voter registration site for your country, fill the online form, upload ID and proof of residence, or visit the local election office with originals. Expect a verification visit in some jurisdictions."
+  }
+];
+
+/* ---------- UI helpers ---------- */
+function el(id){return document.getElementById(id)}
+function fill(text){el('question').value = text; el('question').focus();}
+function clearResults(){el('results').innerHTML='';}
+
+/* ---------- ASK LOGIC ---------- */
+async function handleAsk(){
+  const q = el('question').value.trim();
+  if(!q){alert('Type a question or pick a sample.'); return;}
+  addResult('user', q);
+  // If OPENAI_KEY is present, call real API; else use canned matching
+  if(typeof OPENAI_KEY === 'string' && OPENAI_KEY.length>10){
+    const ai = await callOpenAI(q);
+    addResult('ai', ai);
+  } else {
+    const ai = simpleMatch(q);
+    addResult('ai', ai);
+  }
+}
+
+function addResult(who, text){
+  const results = el('results');
+  const div = document.createElement('div');
+  div.className = 'result-card';
+  const meta = document.createElement('div'); meta.className='meta';
+  meta.textContent = who==='user' ? 'You' : 'CivicAI';
+  const content = document.createElement('div'); content.innerHTML = text.replace(/\n/g,'<br>');
+  div.appendChild(meta); div.appendChild(content);
+  results.prepend(div);
+}
+
+/* ---------- SIMPLE MATCHER (demo fallback) ---------- */
+function simpleMatch(q){
+  q = q.toLowerCase();
+  for(const item of cannedAnswers){
+    if(q.includes(item.q.split(' ')[0]) || q.includes(item.q.split(' ')[1])) return item.a + "<br><br><em class='small'>Source: civic resources (demo)</em>";
+  }
+  // generic reply
+  return "Here's a quick guide: 1) Identify the correct local office (e.g. municipal, welfare, election). 2) Collect ID & proof of residence. 3) Use the online portal or visit in person. 4) Keep a copy of the submission. <br><br><em class='small'>Tip: click 'Improve My City' to send a report to local officials (demo).</em>";
+}
+
+/* ---------- OPENAI call (optional) ---------- */
+async function callOpenAI(q){
+  try{
+    const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer ' + OPENAI_KEY
+      },
+      body: JSON.stringify({
+        model: "gpt-4o-mini", // use model you prefer
+        messages: [{role:'system', content: 'You are CivicAI: give short, actionable civic help answers with steps and where-to-go.'},
+                   {role:'user', content: q}],
+        max_tokens: 400
+      })
+    });
+    const j = await resp.json();
+    if(j?.error) return 'OpenAI error: ' + j.error.message;
+    const txt = j.choices?.[0]?.message?.content || JSON.stringify(j);
+    return txt + "<br><br><em class='small'>Source: AI-assisted (demo)</em>";
+  }catch(e){
+    return 'Error calling OpenAI: ' + e.message;
+  }
+}
+
+/* ---------- ISSUE SUBMISSION (demo) ---------- */
+function submitIssue(){
+  const t = el('issueTitle').value.trim();
+  const d = el('issueDesc').value.trim();
+  if(!t || !d){ alert('Add title and description'); return; }
+  const payload = {
+    title: t, desc: d, timestamp: new Date().toISOString(),
+    demo: true, // for demo; in real app we'd POST to backend or IPFS/GitHub
+  };
+  // For demo: show in results and log to console (simulate saving)
+  addResult('ai', `<strong>Issue logged:</strong> ${t}<br>${d}<br><em class='small'>Saved to demo log (console) and ready for public repo commit.</em>`);
+  console.log('Demo issue payload:', payload);
+  el('issueTitle').value=''; el('issueDesc').value='';
+}
+
+/* ---------- helpers for UI buttons ---------- */
+el('askBtn').addEventListener('click', ()=>{ el('question').focus(); });
+el('reportBtn').addEventListener('click', ()=>{ el('issueTitle').focus(); });
+el('useOpenAIBtn').addEventListener('click', ()=>{
+  if(typeof OPENAI_KEY === 'string' && OPENAI_KEY.length>10){ alert('OpenAI key already configured in file.'); return; }
+  alert('To demo real AI: open index.html and paste your OpenAI key into the OPENAI_KEY variable near top of script (local demo only).');
+});
+
+</script>
+</body>
+</html>

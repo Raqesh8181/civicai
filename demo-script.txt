@@ -1,0 +1,22 @@
+30–90 second demo script (record with phone/screen capture)
+
+Intro (0–8s)
+- On-camera: "Hi, I'm <Your Name>. This is CivicAI — a simple, beautiful assistant that helps citizens access public services."
+- Show app home screen.
+
+Live demo (8–40s)
+- Type: "How do I register to vote?"
+- Show the app responding (use canned mode OR OpenAI mode).
+- Read answer aloud: "It tells me to visit the electoral portal, bring ID & proof..."
+
+Report flow (40–60s)
+- Click "Report an issue", prefill demo issue, submit.
+- Show logged success result and console (or show how it would save to public JSON/Git).
+
+Impact & close (60–80s)
+- On-camera: "CivicAI is designed for immediate public-good impact — simple UX, privacy-first, and ready to scale with AI & backend verification. GitHub: <repo link>."
+
+Tips:
+- Keep each shot steady, show mouse clicks.
+- If using OpenAI key locally, show API-driven reply briefly.
+- Add captions for clarity.
